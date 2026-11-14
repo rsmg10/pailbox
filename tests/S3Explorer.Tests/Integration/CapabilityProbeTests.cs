@@ -5,7 +5,8 @@ using Shouldly;
 
 namespace S3Explorer.Tests.Integration;
 
-public class CapabilityProbeTests(MinioFixture minio) : IClassFixture<MinioFixture>
+[Collection(MinioCollection.Name)]
+public class CapabilityProbeTests(MinioFixture minio)
 {
     [Theory]
     [InlineData(Capability.ListBuckets)]

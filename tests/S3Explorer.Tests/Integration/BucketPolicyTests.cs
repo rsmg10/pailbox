@@ -4,7 +4,8 @@ using Shouldly;
 
 namespace S3Explorer.Tests.Integration;
 
-public class BucketPolicyTests(MinioFixture minio) : IClassFixture<MinioFixture>
+[Collection(MinioCollection.Name)]
+public class BucketPolicyTests(MinioFixture minio)
 {
     [Fact]
     public async Task No_policy_reads_as_null_not_as_the_error_body()

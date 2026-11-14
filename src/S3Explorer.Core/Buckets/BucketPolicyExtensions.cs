@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Xml.Linq;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -34,5 +35,24 @@ public static class BucketPolicyExtensions
             ErrorCode = code,
             StatusCode = response.HttpStatusCode,
         };
+    }
+
+    /// <summary>Catches typos before the server returns an opaque MalformedPolicy error.</summary>
+    public static void ValidatePolicyJson(string policy)
+    {
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(policy);
+        }
+        catch (JsonException e)
+        {
+            throw new ArgumentException($"Policy isn't valid JSON: {e.Message}", nameof(policy), e);
+        }
+        using (document)
+        {
+            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("Statement", out _))
+                throw new ArgumentException("Policy must be a JSON object with a \"Statement\".", nameof(policy));
+        }
     }
 }

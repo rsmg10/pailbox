@@ -11,8 +11,21 @@ namespace S3Explorer.Core.Capabilities;
 /// Bucket-level settings (policy, versioning, lifecycle, CORS, ACL) are only read — the probe
 /// must be safe to run against a production bucket — so "Supported" there means "readable".
 /// </summary>
-public sealed class CapabilityProbe(IAmazonS3 client, HttpClient? http = null)
+public sealed class ProbeOptions
 {
+    /// <summary>
+    /// Also check that policy, lifecycle and CORS can be *written* — reading proves little (MinIO reads CORS
+    /// but can't set it). Each setting is written and then restored exactly as it was, so the bucket ends
+    /// unchanged, but it is briefly modified. Versioning is never written: it can't be turned back off.
+    /// </summary>
+    public bool TestBucketWrites { get; init; }
+}
+
+public sealed class CapabilityProbe(IAmazonS3 client, ProbeOptions? options = null, HttpClient? http = null)
+{
+    private const string ProbeOnlyPrefix = ".s3x-probe-nothing/";
+    private readonly bool _testWrites = options?.TestBucketWrites == true;
+
     private const string ProbeBody = "s3-explorer capability probe";
     private const string AllUsersUri = "http://acs.amazonaws.com/groups/global/AllUsers";
 
@@ -90,7 +103,16 @@ public sealed class CapabilityProbe(IAmazonS3 client, HttpClient? http = null)
             await Check(Capability.BucketPolicy, async () =>
             {
                 var policy = await client.GetBucketPolicyOrNullAsync(bucket, ct);
-                return policy is null ? "read-only check; no policy set" : "read-only check; policy set";
+                if (!_testWrites) return policy is null ? "read-only check; no policy set" : "read-only check; policy set";
+                if (policy != null)
+                {
+                    await client.PutBucketPolicyAsync(new PutBucketPolicyRequest { BucketName = bucket, Policy = policy }, ct);
+                    return "write check: existing policy written back";
+                }
+                // Grants read on a prefix that holds nothing, then removes the policy again.
+                await client.PutBucketPolicyAsync(new PutBucketPolicyRequest { BucketName = bucket, Policy = PolicyTemplates.PublicRead(bucket, ProbeOnlyPrefix) }, ct);
+                await client.DeleteBucketPolicyAsync(new DeleteBucketPolicyRequest { BucketName = bucket }, CancellationToken.None);
+                return "write check: test policy set and removed";
             });
             await Check(Capability.Versioning, async () =>
             {
@@ -99,13 +121,34 @@ public sealed class CapabilityProbe(IAmazonS3 client, HttpClient? http = null)
             });
             await Check(Capability.Lifecycle, async () =>
             {
-                var lifecycle = await client.GetLifecycleConfigurationAsync(new GetLifecycleConfigurationRequest { BucketName = bucket }, ct);
-                return $"read-only check; {lifecycle.Configuration?.Rules?.Count ?? 0} rule(s)";
+                var rules = await RawLifecycleAsync(bucket, ct);
+                if (!_testWrites) return $"read-only check; {rules.Count} rule(s)";
+                var probeRule = new LifecycleRule
+                {
+                    Id = "s3x-probe", Status = LifecycleRuleStatus.Disabled,
+                    Filter = new LifecycleFilter { LifecycleFilterPredicate = new LifecyclePrefixPredicate { Prefix = ProbeOnlyPrefix } },
+                    Expiration = new LifecycleRuleExpiration { Days = 1 },
+                };
+                await client.PutLifecycleConfigurationAsync(new PutLifecycleConfigurationRequest
+                {
+                    BucketName = bucket, Configuration = new LifecycleConfiguration { Rules = rules.Count > 0 ? rules : [probeRule] },
+                }, ct);
+                if (rules.Count > 0) return "write check: existing rules written back";
+                await client.DeleteLifecycleConfigurationAsync(new DeleteLifecycleConfigurationRequest { BucketName = bucket }, CancellationToken.None);
+                return "write check: test rule set and removed";
             });
             await Check(Capability.Cors, async () =>
             {
-                var cors = await client.GetCORSConfigurationAsync(new GetCORSConfigurationRequest { BucketName = bucket }, ct);
-                return $"read-only check; {cors.Configuration?.Rules?.Count ?? 0} rule(s)";
+                var rules = await RawCorsAsync(bucket, ct);
+                if (!_testWrites) return $"read-only check; {rules.Count} rule(s)";
+                var probeRule = new CORSRule { AllowedOrigins = ["https://s3x-probe.invalid"], AllowedMethods = ["GET"] };
+                await client.PutCORSConfigurationAsync(new PutCORSConfigurationRequest
+                {
+                    BucketName = bucket, Configuration = new CORSConfiguration { Rules = rules.Count > 0 ? rules : [probeRule] },
+                }, ct);
+                if (rules.Count > 0) return "write check: existing rules written back";
+                await client.DeleteCORSConfigurationAsync(new DeleteCORSConfigurationRequest { BucketName = bucket }, CancellationToken.None);
+                return "write check: test rule set and removed";
             });
 
             await Check(Capability.BatchDelete, () => BatchDelete(bucket, prefix, ct));
@@ -131,6 +174,32 @@ public sealed class CapabilityProbe(IAmazonS3 client, HttpClient? http = null)
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             return new CapabilityResult(capability, S3ErrorClassifier.Classify(exception), S3ErrorClassifier.Describe(exception));
+        }
+    }
+
+    private async Task<List<LifecycleRule>> RawLifecycleAsync(string bucket, CancellationToken ct)
+    {
+        try
+        {
+            var response = await client.GetLifecycleConfigurationAsync(new GetLifecycleConfigurationRequest { BucketName = bucket }, ct);
+            return response.Configuration?.Rules ?? [];
+        }
+        catch (AmazonS3Exception e) when (e.ErrorCode == "NoSuchLifecycleConfiguration")
+        {
+            return [];
+        }
+    }
+
+    private async Task<List<CORSRule>> RawCorsAsync(string bucket, CancellationToken ct)
+    {
+        try
+        {
+            var response = await client.GetCORSConfigurationAsync(new GetCORSConfigurationRequest { BucketName = bucket }, ct);
+            return response.Configuration?.Rules ?? [];
+        }
+        catch (AmazonS3Exception e) when (e.ErrorCode == "NoSuchCORSConfiguration")
+        {
+            return [];
         }
     }
 
@@ -233,12 +302,17 @@ public sealed class CapabilityProbe(IAmazonS3 client, HttpClient? http = null)
     {
         var keys = await ListKeys(bucket, prefix);
         if (keys.Count == 0) return "nothing to delete";
-        var response = await client.DeleteObjectsAsync(new DeleteObjectsRequest
+        try
         {
-            BucketName = bucket, Objects = keys.Select(k => new KeyVersion { Key = k }).ToList(),
-        }, ct);
-        if (response.DeleteErrors is { Count: > 0 } errors)
-            throw new InvalidOperationException($"{errors.Count} object(s) not deleted: {errors[0].Code} {errors[0].Message}");
+            await client.DeleteObjectsAsync(new DeleteObjectsRequest
+            {
+                BucketName = bucket, Objects = keys.Select(k => new KeyVersion { Key = k }).ToList(),
+            }, ct);
+        }
+        catch (DeleteObjectsException e) when (e.Response?.DeleteErrors is { Count: > 0 } errors)
+        {
+            throw new InvalidOperationException($"{errors.Count} object(s) not deleted: {errors[0].Code} {errors[0].Message}", e);
+        }
         return $"deleted {keys.Count} object(s) in one request";
     }
 

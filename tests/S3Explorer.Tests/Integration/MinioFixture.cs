@@ -4,6 +4,12 @@ using Testcontainers.Minio;
 
 namespace S3Explorer.Tests.Integration;
 
+[CollectionDefinition(Name)]
+public sealed class MinioCollection : ICollectionFixture<MinioFixture>
+{
+    public const string Name = "minio";
+}
+
 public sealed class MinioFixture : IAsyncLifetime
 {
     // minio/minio is no longer pullable from Docker Hub; this uses a locally cached copy.
@@ -13,6 +19,42 @@ public sealed class MinioFixture : IAsyncLifetime
         .Build();
 
     public IAmazonS3 Client { get; private set; } = null!;
+    public ConnectionProfile Profile { get; private set; } = null!;
+    public string SecretKey => _container.GetSecretKey();
+
+    public async Task<string> CreateVersionedBucketAsync()
+    {
+        var bucket = await CreateBucketAsync();
+        await Client.PutBucketVersioningAsync(new Amazon.S3.Model.PutBucketVersioningRequest
+        {
+            BucketName = bucket,
+            VersioningConfig = new Amazon.S3.Model.S3BucketVersioningConfig { Status = VersionStatus.Enabled },
+        });
+        return bucket;
+    }
+
+    public Task PutAsync(string bucket, string key, string body = "x") =>
+        Client.PutObjectAsync(new Amazon.S3.Model.PutObjectRequest { BucketName = bucket, Key = key, ContentBody = body });
+
+    public async Task<List<string>> KeysAsync(string bucket, string prefix = "")
+    {
+        var keys = new List<string>();
+        string? token = null;
+        do
+        {
+            var page = await Client.ListObjectsV2Async(new Amazon.S3.Model.ListObjectsV2Request { BucketName = bucket, Prefix = prefix, ContinuationToken = token });
+            keys.AddRange((page.S3Objects ?? []).Select(o => o.Key));
+            token = page.IsTruncated == true ? page.NextContinuationToken : null;
+        } while (token != null);
+        return keys.Order(StringComparer.Ordinal).ToList();
+    }
+
+    public async Task<string> BodyAsync(string bucket, string key)
+    {
+        using var response = await Client.GetObjectAsync(bucket, key);
+        using var reader = new StreamReader(response.ResponseStream);
+        return await reader.ReadToEndAsync();
+    }
 
     public async Task<string> CreateBucketAsync()
     {
@@ -24,8 +66,8 @@ public sealed class MinioFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        var profile = new ConnectionProfile("minio", new Uri(_container.GetConnectionString()), _container.GetAccessKey());
-        Client = S3ClientFactory.Create(profile, _container.GetSecretKey());
+        Profile = new ConnectionProfile("minio", new Uri(_container.GetConnectionString()), _container.GetAccessKey());
+        Client = S3ClientFactory.Create(Profile, _container.GetSecretKey());
     }
 
     public async Task DisposeAsync()

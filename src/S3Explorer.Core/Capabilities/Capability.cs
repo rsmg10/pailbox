@@ -44,4 +44,10 @@ public sealed record CapabilityReport(string Bucket, DateTimeOffset ProbedAt, IR
     public CapabilityResult this[Capability capability] => Results.Single(r => r.Capability == capability);
 
     public bool Supports(Capability capability) => this[capability].Status == CapabilityStatus.Supported;
+
+    /// <summary>Whether the UI should offer this feature: anything not known to be unsupported.</summary>
+    public bool IsAvailable(Capability capability) =>
+        Results.FirstOrDefault(r => r.Capability == capability) is not { Status: CapabilityStatus.Unsupported };
+
+    public static bool Allows(CapabilityReport? report, Capability capability) => report?.IsAvailable(capability) ?? true;
 }
