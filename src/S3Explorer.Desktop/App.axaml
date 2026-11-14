@@ -1,0 +1,110 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="S3Explorer.Desktop.App"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="SidebarBrush">#F3F4F6</SolidColorBrush>
+          <SolidColorBrush x:Key="ToolbarBrush">#FAFAFB</SolidColorBrush>
+          <SolidColorBrush x:Key="BorderBrush">#E2E4E8</SolidColorBrush>
+          <SolidColorBrush x:Key="ErrorBackgroundBrush">#FDECEC</SolidColorBrush>
+          <SolidColorBrush x:Key="ErrorForegroundBrush">#A4262C</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningBackgroundBrush">#FFF6E0</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessForegroundBrush">#107C41</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedForegroundBrush">#6B7280</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerBrush">#C42B1C</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SidebarBrush">#1F2125</SolidColorBrush>
+          <SolidColorBrush x:Key="ToolbarBrush">#25272B</SolidColorBrush>
+          <SolidColorBrush x:Key="BorderBrush">#3A3D42</SolidColorBrush>
+          <SolidColorBrush x:Key="ErrorBackgroundBrush">#442726</SolidColorBrush>
+          <SolidColorBrush x:Key="ErrorForegroundBrush">#FF99A4</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningBackgroundBrush">#433519</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessForegroundBrush">#6CCB5F</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedForegroundBrush">#9CA3AF</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerBrush">#FF6B5E</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,12,0,6" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
+      <Setter Property="Margin" Value="12,14,12,4" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.success">
+      <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="Cascadia Mono, DejaVu Sans Mono, Consolas, monospace" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBox.mono">
+      <Setter Property="FontFamily" Value="Cascadia Mono, DejaVu Sans Mono, Consolas, monospace" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="Margin" Value="1,0" />
+    </Style>
+    <Style Selector="ToggleButton.tool">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="8,5" />
+    </Style>
+    <Style Selector="TabControl > TabItem">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+    <Style Selector="Border.banner-error">
+      <Setter Property="Background" Value="{DynamicResource ErrorBackgroundBrush}" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.banner-warning">
+      <Setter Property="Background" Value="{DynamicResource WarningBackgroundBrush}" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+  </Application.Styles>
+</Application>

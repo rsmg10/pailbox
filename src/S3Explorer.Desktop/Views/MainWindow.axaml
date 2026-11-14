@@ -1,0 +1,116 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:S3Explorer.Desktop.ViewModels"
+        xmlns:v="using:S3Explorer.Desktop.Views"
+        xmlns:core="using:S3Explorer.Core.Browsing"
+        xmlns:conn="using:S3Explorer.Core.Connections"
+        x:Class="S3Explorer.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="S3 Explorer" Width="1320" Height="820" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="F5" Command="{Binding Browser.RefreshCommand, FallbackValue={x:Null}}" />
+    <KeyBinding Gesture="Ctrl+R" Command="{Binding Browser.RefreshCommand, FallbackValue={x:Null}}" />
+    <KeyBinding Gesture="Alt+Up" Command="{Binding Browser.UpCommand, FallbackValue={x:Null}}" />
+    <KeyBinding Gesture="Ctrl+Shift+N" Command="{Binding Browser.NewFolderCommand, FallbackValue={x:Null}}" />
+    <KeyBinding Gesture="Ctrl+U" Command="{Binding Browser.UploadFilesCommand, FallbackValue={x:Null}}" />
+  </Window.KeyBindings>
+
+  <DockPanel>
+    <!-- status bar -->
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource ToolbarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,4">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Transfers.Summary}" Classes="muted" />
+        <TextBlock Text="{Binding Browser.Status, FallbackValue=''}" Classes="muted" IsVisible="{Binding Browser, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Text="{Binding Status}" Classes="muted" IsVisible="{Binding Browser, Converter={x:Static ObjectConverters.IsNull}}" />
+      </DockPanel>
+    </Border>
+
+    <!-- transfers -->
+    <v:TransfersView DockPanel.Dock="Bottom" DataContext="{Binding Transfers}" />
+
+    <Grid ColumnDefinitions="250,Auto,*">
+      <!-- sidebar -->
+      <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="S3 Explorer" Classes="h1" Margin="12,14,12,2" />
+            <DockPanel Margin="0,6,4,0">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Classes="icon" Content="＋" ToolTip.Tip="New connection" Command="{Binding AddProfileCommand}" Name="AddProfileButton" />
+                <Button Classes="icon" Content="⤓" ToolTip.Tip="Import from AWS CLI / rclone" Command="{Binding ImportProfilesCommand}" />
+                <Button Classes="icon" Content="✎" ToolTip.Tip="Edit connection" Command="{Binding EditProfileCommand}" />
+                <Button Classes="icon" Content="✕" ToolTip.Tip="Remove connection" Command="{Binding DeleteProfileCommand}" />
+              </StackPanel>
+              <TextBlock Text="CONNECTIONS" Classes="section" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+            <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" Background="Transparent" MaxHeight="220" Name="ProfileList">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="conn:ConnectionProfile">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Endpoint.Host}" Classes="muted" FontSize="11" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Border Classes="banner-warning" Margin="8" CornerRadius="4" IsVisible="{Binding KeyringWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="{Binding KeyringWarning}" TextWrapping="Wrap" FontSize="11" />
+            </Border>
+            <DockPanel Margin="0,8,4,0" IsVisible="{Binding IsConnected}">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Classes="icon" Content="＋" ToolTip.Tip="New bucket" Command="{Binding CreateBucketCommand}" />
+                <Button Classes="icon" Content="⚙" ToolTip.Tip="Bucket settings (policy, CORS, lifecycle, versioning, ACL)" Command="{Binding BucketSettingsCommand}" />
+                <Button Classes="icon" Content="✓" ToolTip.Tip="Check what this provider supports on the bucket" Command="{Binding ProbeBucketCommand}" />
+                <Button Classes="icon danger" Content="✕" ToolTip.Tip="Delete bucket" Command="{Binding DeleteBucketCommand}" />
+              </StackPanel>
+              <TextBlock Text="BUCKETS" Classes="section" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Buckets}" SelectedItem="{Binding SelectedBucket}" Background="Transparent" Name="BucketList">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:BucketInfo">
+                <TextBlock Text="{Binding Name, StringFormat='🪣  {0}'}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}" ResizeDirection="Columns" />
+
+      <!-- main -->
+      <DockPanel Grid.Column="2">
+        <Border DockPanel.Dock="Top" Classes="banner-error" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="icon" Content="✕" Command="{Binding ReconnectCommand}" ToolTip.Tip="Retry" />
+            <SelectableTextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+
+        <Panel>
+          <!-- empty state -->
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="460"
+                      IsVisible="{Binding Browser, Converter={x:Static ObjectConverters.IsNull}}">
+            <TextBlock Text="🪣" FontSize="48" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Status}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding !Profiles.Count}">
+              <Button Classes="accent" Content="New connection" Command="{Binding AddProfileCommand}" />
+              <Button Content="Import from AWS CLI / rclone" Command="{Binding ImportProfilesCommand}" />
+            </StackPanel>
+            <TextBlock Text="Pick a bucket on the left." Classes="muted" HorizontalAlignment="Center" IsVisible="{Binding IsConnected}" />
+          </StackPanel>
+
+          <ContentControl Content="{Binding Browser}" IsVisible="{Binding Browser, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate x:DataType="vm:BrowserViewModel">
+                <v:BrowserView />
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+        </Panel>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

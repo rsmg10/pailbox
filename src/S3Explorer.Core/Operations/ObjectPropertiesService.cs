@@ -40,7 +40,9 @@ public sealed class ObjectPropertiesService(IAmazonS3 client)
             k => head.Metadata[k]);
         return new ObjectProperties(bucket, key, head.ContentLength, head.LastModified, head.ETag, head.Headers.ContentType,
             head.Headers.CacheControl, head.Headers.ContentDisposition, head.Headers.ContentEncoding,
-            head.StorageClass?.Value ?? "STANDARD", head.VersionId, head.ServerSideEncryptionMethod?.Value, metadata);
+            head.StorageClass?.Value is { Length: > 0 } storageClass ? storageClass : "STANDARD",
+            head.VersionId is { Length: > 0 } and not "null" ? head.VersionId : null,
+            head.ServerSideEncryptionMethod?.Value is { Length: > 0 } sse ? sse : null, metadata);
     }
 
     /// <summary>S3 can't edit headers in place; the object is copied onto itself with the new ones.</summary>

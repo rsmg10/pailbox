@@ -1,0 +1,42 @@
+<v:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:S3Explorer.Desktop.ViewModels"
+        xmlns:v="using:S3Explorer.Desktop.Views"
+        x:Class="S3Explorer.Desktop.Views.SyncWindow"
+        x:DataType="vm:SyncViewModel"
+        Width="820" Height="620">
+  <DockPanel Margin="20">
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Text="{Binding Title}" Classes="h1" />
+      <Grid ColumnDefinitions="150,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Text="Bucket folder" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{Binding Remote}" Classes="mono" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Text="Local folder" VerticalAlignment="Center" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding LocalDirectory}" Classes="mono" Margin="0,6" />
+        <Button Grid.Row="1" Grid.Column="2" Content="Browse…" Command="{Binding BrowseCommand}" Margin="6,0,0,0" />
+        <TextBlock Grid.Row="2" Text="Direction" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" Width="260" Margin="0,4"
+                  ToolTip.Tip="Upload: make the bucket match the local folder. Download: make the local folder match the bucket." />
+        <TextBlock Grid.Row="3" Text="Compare by" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding CompareModes}" SelectedItem="{Binding Compare}" Width="260" Margin="0,4" />
+        <CheckBox Grid.Row="4" Grid.Column="1" Content="Delete files that don't exist on the other side" IsChecked="{Binding DeleteExtraneous}" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4">
+        <Button Content="Preview changes (dry run)" Command="{Binding PlanCommand}" Name="PlanButton" />
+        <Button Classes="accent" Content="Run sync" Command="{Binding RunCommand}" />
+        <ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
+    </StackPanel>
+    <Button DockPanel.Dock="Bottom" Content="Close" Command="{Binding CancelCommand}" HorizontalAlignment="Right" Margin="0,10,0,0" />
+    <DataGrid ItemsSource="{Binding Actions}" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Action" Binding="{Binding Kind}" Width="160" />
+        <DataGridTextColumn Header="File" Binding="{Binding Path}" Width="*" />
+        <DataGridTextColumn Header="Why" Binding="{Binding Reason}" Width="170" />
+        <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="90" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</v:DialogWindow>

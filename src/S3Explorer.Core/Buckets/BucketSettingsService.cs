@@ -170,7 +170,9 @@ public sealed class BucketSettingsService(IAmazonS3 client)
             || r.NoncurrentVersionExpiration?.NewerNoncurrentVersions is > 0;
         return new LifecycleRuleModel(
             r.Id ?? "",
+#pragma warning disable CS0618 // older providers still return the rule-level Prefix instead of a Filter
             (predicate as LifecyclePrefixPredicate)?.Prefix ?? r.Prefix ?? "",
+#pragma warning restore CS0618
             r.Status == LifecycleRuleStatus.Enabled,
             r.Expiration?.Days is > 0 ? r.Expiration.Days : null,
             r.NoncurrentVersionExpiration?.NoncurrentDays is > 0 ? r.NoncurrentVersionExpiration.NoncurrentDays : null,
