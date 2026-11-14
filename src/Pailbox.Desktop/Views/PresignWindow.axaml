@@ -1,0 +1,39 @@
+<v:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Pailbox.Desktop.ViewModels"
+        xmlns:v="using:Pailbox.Desktop.Views"
+        x:Class="Pailbox.Desktop.Views.PresignWindow"
+        x:DataType="vm:PresignViewModel"
+        Width="640" SizeToContent="Height">
+  <StackPanel Margin="20" Spacing="8">
+    <TextBlock Text="{Binding Title}" Classes="h1" />
+    <TextBlock Text="{Binding Key, StringFormat='{}{0}'}" Classes="mono muted" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding Hint}" Classes="muted" />
+
+    <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" Margin="0,8,0,0">
+      <TextBlock Text="Valid for" VerticalAlignment="Center" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <ComboBox ItemsSource="{Binding ExpiryOptions}" SelectedItem="{Binding SelectedExpiry}" Width="200">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ExpiryOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <NumericUpDown Value="{Binding CustomHours}" Minimum="0.1" Maximum="168" Increment="1" Width="140" IsVisible="{Binding IsCustom}" FormatString="0.#" />
+      </StackPanel>
+      <TextBlock Grid.Row="1" Text="Download as" VerticalAlignment="Center" Margin="0,8" IsVisible="{Binding !IsUpload}" />
+      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding DownloadFileName}" Margin="0,8" IsVisible="{Binding !IsUpload}"
+               Watermark="Optional: force a download with this file name" />
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Classes="accent" Content="Generate link" Command="{Binding GenerateCommand}" IsDefault="True" Name="GenerateButton" />
+      <Button Content="Copy link" Command="{Binding CopyUrlCommand}" />
+      <TextBlock Text="{Binding ExpiresText}" VerticalAlignment="Center" Classes="muted" />
+    </StackPanel>
+    <TextBox Text="{Binding Url}" IsReadOnly="True" TextWrapping="Wrap" Classes="mono" MinHeight="80" Name="UrlBox"
+             IsVisible="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <TextBlock Text="{Binding CopiedMessage}" Classes="success" />
+    <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
+    <Button Content="Close" Command="{Binding CancelCommand}" HorizontalAlignment="Right" />
+  </StackPanel>
+</v:DialogWindow>

@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pailbox.Desktop.ViewModels"
+             xmlns:v="using:Pailbox.Desktop.Views"
+             x:Class="Pailbox.Desktop.Views.BrowserView"
+             x:DataType="vm:BrowserViewModel">
+  <DockPanel>
+    <!-- toolbar -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource ToolbarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+      <WrapPanel>
+        <Button Classes="tool" Content="⬆ Up" Command="{Binding UpCommand}" ToolTip.Tip="Parent folder (Alt+Up / Backspace)" />
+        <Button Classes="tool" Content="⟳ Refresh" Command="{Binding RefreshCommand}" ToolTip.Tip="F5" />
+        <Separator Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" />
+        <Button Classes="tool" Content="＋ New folder" Command="{Binding NewFolderCommand}" ToolTip.Tip="Ctrl+Shift+N" />
+        <SplitButton Content="⤒ Upload" Command="{Binding UploadFilesCommand}" Margin="1,0" ToolTip.Tip="Upload files (Ctrl+U) — or drop files and folders onto the list">
+          <SplitButton.Flyout>
+            <MenuFlyout>
+              <MenuItem Header="Upload files…" Command="{Binding UploadFilesCommand}" />
+              <MenuItem Header="Upload a folder…" Command="{Binding UploadFolderCommand}" />
+              <MenuItem Header="Create an upload link for someone else…" Command="{Binding PresignUploadCommand}" />
+            </MenuFlyout>
+          </SplitButton.Flyout>
+        </SplitButton>
+        <Button Classes="tool" Content="⤓ Download" Command="{Binding DownloadCommand}" />
+        <Separator Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" />
+        <Button Classes="tool" Content="Copy" Command="{Binding CopyCommand}" ToolTip.Tip="Ctrl+C" />
+        <Button Classes="tool" Content="Cut" Command="{Binding CutCommand}" ToolTip.Tip="Ctrl+X" />
+        <Button Classes="tool" Content="Paste" Command="{Binding PasteCommand}" IsEnabled="{Binding HasClipboard}" ToolTip.Tip="Ctrl+V — copies are server-side" />
+        <Button Classes="tool" Content="Rename" Command="{Binding RenameCommand}" ToolTip.Tip="F2" />
+        <Button Classes="tool danger" Content="Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete" />
+        <Separator Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" />
+        <DropDownButton Content="🔗 Share" Margin="1,0">
+          <DropDownButton.Flyout>
+            <MenuFlyout>
+              <MenuItem Header="Presigned link…" Command="{Binding PresignCommand}" />
+              <MenuItem Header="Copy S3 URI" Command="{Binding CopyS3UriCommand}" />
+              <MenuItem Header="Copy URL" Command="{Binding CopyUrlCommand}" />
+              <MenuItem Header="Copy public / custom-domain URL" Command="{Binding CopyPublicUrlCommand}" />
+              <MenuItem Header="Copy aws CLI command" Command="{Binding CopyCliCommandCommand}" />
+            </MenuFlyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
+        <Button Classes="tool" Content="✎ Edit" Command="{Binding EditExternallyCommand}" ToolTip.Tip="Open in your default app; saving uploads it back" />
+        <Button Classes="tool" Content="⇅ Sync" Command="{Binding SyncCommand}" ToolTip.Tip="Synchronize this folder with a local folder" />
+        <Button Classes="tool" Content="ℹ Info" Command="{Binding ShowInspectorCommand}" CommandParameter="{x:Null}" ToolTip.Tip="Properties, metadata, tags, permissions, versions" />
+        <ToggleButton Classes="tool" Content="🗑 Show deleted" IsChecked="{Binding ShowDeleted}" IsVisible="{Binding CanShowDeleted}" Margin="4,0,0,0"
+                      ToolTip.Tip="On versioned buckets: show deleted files so they can be restored" />
+      </WrapPanel>
+    </Border>
+
+    <!-- breadcrumbs + filter -->
+    <DockPanel DockPanel.Dock="Top" Margin="8,6">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+        <TextBox Name="Filter" Width="240" Watermark="Filter this folder (Enter = search all subfolders)" Text="{Binding FilterText}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Content="Search" Command="{Binding SearchCommand}" ToolTip.Tip="Search names in this folder and all subfolders" />
+      </StackPanel>
+      <ItemsControl ItemsSource="{Binding Breadcrumbs}" VerticalAlignment="Center">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:Breadcrumb">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="icon" Content="{Binding Name}" FontWeight="SemiBold"
+                      Command="{Binding $parent[ItemsControl].((vm:BrowserViewModel)DataContext).NavigateCommand}"
+                      CommandParameter="{Binding Prefix}" />
+              <TextBlock Text="›" VerticalAlignment="Center" Classes="muted" Margin="2,0" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+
+    <!-- error / search banners -->
+    <Border DockPanel.Dock="Top" Classes="banner-error" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <SelectableTextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" Name="BrowserError" />
+    </Border>
+    <Border DockPanel.Dock="Top" Classes="banner-warning" IsVisible="{Binding IsSearchResults}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Back to folder" Command="{Binding RefreshCommand}" />
+        <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <Button DockPanel.Dock="Bottom" Content="Load more…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+            Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}" Margin="8,4" />
+
+    <Grid ColumnDefinitions="*,Auto,Auto">
+      <Panel Grid.Column="0">
+        <DataGrid Name="Grid" ItemsSource="{Binding VisibleEntries}" SelectedItem="{Binding SelectedEntry}"
+                  SelectionMode="Extended" IsReadOnly="True" CanUserResizeColumns="True" CanUserSortColumns="True"
+                  GridLinesVisibility="None" HeadersVisibility="Column" DragDrop.AllowDrop="True" Background="Transparent">
+          <DataGrid.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Open" Command="{Binding OpenCommand}" CommandParameter="{x:Null}" />
+              <MenuItem Header="Properties…" Command="{Binding ShowInspectorCommand}" CommandParameter="{x:Null}" />
+              <MenuItem Header="Edit in default app" Command="{Binding EditExternallyCommand}" />
+              <Separator />
+              <MenuItem Header="Download…" Command="{Binding DownloadCommand}" />
+              <MenuItem Header="Presigned link…" Command="{Binding PresignCommand}" />
+              <MenuItem Header="Copy S3 URI" Command="{Binding CopyS3UriCommand}" />
+              <MenuItem Header="Copy URL" Command="{Binding CopyUrlCommand}" />
+              <MenuItem Header="Copy public URL" Command="{Binding CopyPublicUrlCommand}" />
+              <MenuItem Header="Copy aws CLI command" Command="{Binding CopyCliCommandCommand}" />
+              <Separator />
+              <MenuItem Header="Copy" Command="{Binding CopyCommand}" InputGesture="Ctrl+C" />
+              <MenuItem Header="Cut" Command="{Binding CutCommand}" InputGesture="Ctrl+X" />
+              <MenuItem Header="Paste here" Command="{Binding PasteCommand}" InputGesture="Ctrl+V" />
+              <MenuItem Header="Rename…" Command="{Binding RenameCommand}" InputGesture="F2" />
+              <MenuItem Header="Restore deleted file" Command="{Binding UndeleteCommand}" CommandParameter="{x:Null}" />
+              <Separator />
+              <MenuItem Header="Delete…" Command="{Binding DeleteCommand}" InputGesture="Delete" />
+            </ContextMenu>
+          </DataGrid.ContextMenu>
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Name" Width="*" SortMemberPath="Name">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:EntryViewModel">
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Icon}" />
+                    <TextBlock Text="{Binding DisplayName}" />
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="SortSize" Width="100" />
+            <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="150" />
+            <DataGridTextColumn Header="Class" Binding="{Binding StorageClass}" Width="110" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock Text="This folder is empty — drop files here to upload." Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding !VisibleEntries.Count}" IsHitTestVisible="False" />
+        <Border Name="DropHint" IsVisible="False" Background="#3378B4FF" BorderBrush="#78B4FF" BorderThickness="2" IsHitTestVisible="False">
+          <TextBlock Text="Drop to upload here" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" />
+        </Border>
+      </Panel>
+
+      <GridSplitter Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}" ResizeDirection="Columns"
+                    IsVisible="{Binding Inspector, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <ContentControl Grid.Column="2" Width="400" Content="{Binding Inspector}" IsVisible="{Binding Inspector, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:InspectorViewModel">
+            <v:InspectorView />
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,85 @@
+<v:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Pailbox.Desktop.ViewModels"
+        xmlns:v="using:Pailbox.Desktop.Views"
+        x:Class="Pailbox.Desktop.Views.ProfileEditorWindow"
+        x:DataType="vm:ProfileEditorViewModel"
+        Width="780" Height="860" MinWidth="640">
+  <DockPanel Margin="20">
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Classes="h1" Margin="0,0,0,12" />
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" Name="SaveButton" />
+    </StackPanel>
+    <Border DockPanel.Dock="Bottom" Classes="banner-error" CornerRadius="4" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <SelectableTextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,0,8,0">
+          <Grid.Styles>
+            <Style Selector="Grid > TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="0,4" /></Style>
+            <Style Selector="Grid > :is(Control)"><Setter Property="Margin" Value="0,4" /></Style>
+          </Grid.Styles>
+          <TextBlock Grid.Row="0" Text="Provider" />
+          <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" HorizontalAlignment="Stretch"
+                    PlaceholderText="Fill in from a preset (optional)">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProviderPreset"><TextBlock Text="{Binding Name}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Grid.Row="1" Text="Name" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Name}" Watermark="e.g. production-media" Name="NameBox" />
+          <TextBlock Grid.Row="2" Text="Endpoint" />
+          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Endpoint}" Watermark="https://s3.example.com" Classes="mono" Name="EndpointBox" />
+          <TextBlock Grid.Row="3" Text="Region" />
+          <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Region}" Watermark="us-east-1" />
+          <TextBlock Grid.Row="4" Text="Access key ID" />
+          <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding AccessKeyId}" Classes="mono" Name="AccessKeyBox" />
+          <TextBlock Grid.Row="5" Text="Secret access key" />
+          <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SecretKey}" PasswordChar="•" RevealPassword="{Binding #Reveal.IsChecked}" Classes="mono" Name="SecretBox" />
+          <TextBlock Grid.Row="6" Text="Addressing" />
+          <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="16">
+            <CheckBox Content="Path-style (endpoint/bucket/key)" IsChecked="{Binding PathStyle}"
+                      ToolTip.Tip="Most S3-compatible providers need this. Turn off for AWS virtual-hosted style (bucket.endpoint/key)." />
+            <CheckBox Name="Reveal" Content="Show secret" />
+          </StackPanel>
+          <TextBlock Grid.Row="7" Text="Public base URL" />
+          <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding PublicBaseUrl}" Watermark="Optional custom domain / CDN, e.g. https://cdn.example.com/" Classes="mono" />
+        </Grid>
+        <TextBlock Text="{Binding SecretStorage}" Classes="muted" FontSize="11" />
+
+        <TextBlock Text="Check the connection" Classes="h2" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Test connection" Command="{Binding TestConnectionCommand}" Name="TestButton" />
+          <TextBlock Text="{Binding TestMessage}" VerticalAlignment="Center" Classes="success" />
+          <ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <TextBlock Text="What does this provider support?" Classes="h2" />
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Tries every S3 feature on a bucket using throwaway objects under .pailbox-probe/ (deleted afterwards). Bucket settings are only read unless you tick the write check, which writes each setting and puts the original back." />
+        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4">
+          <AutoCompleteBox ItemsSource="{Binding Buckets}" Text="{Binding ProbeBucket}" Watermark="bucket to check" FilterMode="Contains" />
+          <CheckBox Grid.Column="1" Content="Also test writing bucket settings" IsChecked="{Binding ProbeWrites}" Margin="8,0" />
+          <Button Grid.Column="2" Content="Check features" Command="{Binding ProbeCommand}" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding ProbeResults}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CapabilityRow">
+              <Grid ColumnDefinitions="22,130,*" Margin="0,1" ToolTip.Tip="{Binding Detail}">
+                <TextBlock Text="{Binding Mark}" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                <TextBlock Grid.Column="2" Text="{Binding Status}" Classes="muted" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</v:DialogWindow>

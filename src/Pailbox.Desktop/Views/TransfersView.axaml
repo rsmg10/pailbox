@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pailbox.Desktop.ViewModels"
+             x:Class="Pailbox.Desktop.Views.TransfersView"
+             x:DataType="vm:TransfersViewModel">
+  <Expander Header="{Binding Summary, StringFormat='Transfers — {0}'}" IsExpanded="{Binding HasActive, Mode=OneWay}"
+            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" CornerRadius="0" Padding="0" Name="TransfersExpander">
+    <DockPanel MaxHeight="220">
+      <DockPanel DockPanel.Dock="Top" Margin="10,6">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="Limit (KB/s, 0 = none)" VerticalAlignment="Center" Classes="muted" />
+          <NumericUpDown Value="{Binding BandwidthLimitKBps}" Minimum="0" Increment="256" FormatString="0" Width="130" />
+          <Button Content="Retry failed" Command="{Binding RetryFailedCommand}" />
+          <Button Content="Cancel all" Command="{Binding CancelAllCommand}" />
+          <Button Content="Clear finished" Command="{Binding ClearFinishedCommand}" />
+        </StackPanel>
+        <ProgressBar Value="{Binding OverallPercent}" IsVisible="{Binding HasActive}" VerticalAlignment="Center" Margin="0,0,12,0" />
+      </DockPanel>
+      <ListBox ItemsSource="{Binding Items}" Name="TransferList">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:TransferItemViewModel">
+            <Grid ColumnDefinitions="24,2*,3*,180,Auto">
+              <TextBlock Text="{Binding Arrow}" FontWeight="Bold" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Target}" />
+              <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="muted" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" ToolTip.Tip="{Binding StatusText}" />
+              <ProgressBar Grid.Column="3" Value="{Binding Percent}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="6,0,0,0">
+                <Button Classes="icon" Content="⏸" ToolTip.Tip="Pause" IsVisible="{Binding CanPause}" Command="{Binding PauseCommand}" />
+                <Button Classes="icon" Content="▶" ToolTip.Tip="Resume (restarts the file)" IsVisible="{Binding CanResume}" Command="{Binding ResumeCommand}" />
+                <Button Classes="icon" Content="↻" ToolTip.Tip="Retry" IsVisible="{Binding CanRetry}" Command="{Binding RetryCommand}" />
+                <Button Classes="icon" Content="✕" ToolTip.Tip="Cancel" IsVisible="{Binding CanCancel}" Command="{Binding CancelCommand}" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </Expander>
+</UserControl>

@@ -1,4 +1,6 @@
-# S3 Explorer
+# Pailbox
+
+*A pail is a bucket.* Pailbox is a desktop file explorer for object storage.
 
 A desktop explorer for **AWS S3 and any S3-compatible storage** — MinIO, Cloudflare R2, Wasabi,
 Backblaze B2, DigitalOcean Spaces, Hetzner, regional providers — with custom endpoints and
@@ -11,7 +13,7 @@ custom domains. Built for Linux first (where Cyberduck has no GUI), and runs on 
   (libsecret on Linux, Keychain on macOS, DPAPI on Windows), never in the profiles file.
   Import from `~/.aws/credentials` + `~/.aws/config` and `rclone.conf`.
 - **Feature probe**: checks what an endpoint really supports (16 S3 features) and hides what it doesn't.
-  Safe on production buckets: object checks use throwaway objects under `.s3x-probe/`; bucket settings
+  Safe on production buckets: object checks use throwaway objects under `.pailbox-probe/`; bucket settings
   are only read unless you opt into write checks, which restore the original settings. Features that
   fail as unsupported in normal use are also remembered.
 - **Browse**: breadcrumbs, quick filter, recursive name search, paging for huge folders.
@@ -32,26 +34,26 @@ custom domains. Built for Linux first (where Cyberduck has no GUI), and runs on 
 - **Sync**: local folder ↔ bucket prefix in either direction, compare by size+time / size / MD5,
   optional deletes, with a dry-run preview before anything changes.
 - **Edit in place**: opens an object in your default app and uploads it again every time you save.
-- **`s3x` CLI** sharing the same connections: `probe`, `ls`, `presign`, `profile add|list`.
+- **`pail` CLI** (installed alongside the app) sharing the same connections: `probe`, `ls`, `presign`, `profile add|list`.
 
 ## Install (Linux)
 
 ```bash
 ./packaging/build-linux.sh 0.1.0
-sudo apt install ./dist/s3-explorer_0.1.0_amd64.deb      # or: tar xzf dist/*.tar.gz && ./s3-explorer-*/install.sh
+sudo apt install ./dist/pailbox_0.1.0_amd64.deb      # or: tar xzf dist/*.tar.gz && ./pailbox-*/install.sh
 ```
 
 Install `libsecret-tools` to keep secret keys in the system keyring; without it they go in
-`~/.config/s3-explorer/secrets.json` (mode 600) and the app shows a warning.
+`~/.config/pailbox/secrets.json` (mode 600) and the app shows a warning.
 
 ## Layout
 
 ```
-src/S3Explorer.Core          S3 operations, transfers, sync, probe, profiles, secrets (no UI)
-src/S3Explorer.Desktop       Avalonia 11 app (MVVM: ViewModels/ are UI-free and tested)
-src/S3Explorer.Cli           s3x command line
-tests/S3Explorer.Tests       Core: unit + integration against real MinIO and LocalStack containers
-tests/S3Explorer.Desktop.Tests  view models against MinIO + headless UI tests that save screenshots
+src/Pailbox.Core          S3 operations, transfers, sync, probe, profiles, secrets (no UI)
+src/Pailbox.Desktop       Avalonia 11 app (MVVM: ViewModels/ are UI-free and tested)
+src/Pailbox.Cli           pail command line
+tests/Pailbox.Tests       Core: unit + integration against real MinIO and LocalStack containers
+tests/Pailbox.Desktop.Tests  view models against MinIO + headless UI tests that save screenshots
 packaging/                   Linux tarball/.deb build, desktop entry
 ```
 
@@ -59,16 +61,16 @@ packaging/                   Linux tarball/.deb build, desktop entry
 
 ```bash
 dotnet test                       # needs Docker
-dotnet run --project src/S3Explorer.Desktop
+dotnet run --project src/Pailbox.Desktop
 ```
 
 Integration tests start MinIO and LocalStack (LocalStack covers ACLs and CORS, which MinIO lacks).
 `minio/minio` is no longer pullable from Docker Hub, and newer LocalStack tags need an auth token, so the
 tests default to locally cached `minio/minio:latest` and `localstack/localstack:4.14`. Override with
-`S3X_TEST_MINIO_IMAGE` / `S3X_TEST_LOCALSTACK_IMAGE`.
+`PAILBOX_TEST_MINIO_IMAGE` / `PAILBOX_TEST_LOCALSTACK_IMAGE`.
 
 UI tests render real windows headlessly; screenshots land in
-`tests/S3Explorer.Desktop.Tests/bin/Debug/net8.0/screenshots/` (or `$S3X_SCREENSHOTS`).
+`tests/Pailbox.Desktop.Tests/bin/Debug/net8.0/screenshots/` (or `$PAILBOX_SCREENSHOTS`).
 
 ## Known limitations
 

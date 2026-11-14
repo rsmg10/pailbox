@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Pailbox
+Comment=Browse and manage S3 and S3-compatible storage
+Exec=pailbox %U
+Icon=pailbox
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=s3;minio;bucket;storage;cloud;
+StartupWMClass=pailbox

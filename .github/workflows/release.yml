@@ -39,9 +39,9 @@ jobs:
       - shell: bash
         run: |
           v="${GITHUB_REF_NAME#v}"
-          dotnet publish src/S3Explorer.Desktop/S3Explorer.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained true \
+          dotnet publish src/Pailbox.Desktop/Pailbox.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained true \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version="$v" -o out
-          7z a "s3-explorer-$v-${{ matrix.rid }}.zip" ./out/* || zip -r "s3-explorer-$v-${{ matrix.rid }}.zip" out
+          7z a "pailbox-$v-${{ matrix.rid }}.zip" ./out/* || zip -r "pailbox-$v-${{ matrix.rid }}.zip" out
       - uses: softprops/action-gh-release@v2
         with:
-          files: s3-explorer-*.zip
+          files: pailbox-*.zip
