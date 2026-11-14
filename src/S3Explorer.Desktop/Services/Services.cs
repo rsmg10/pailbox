@@ -43,7 +43,7 @@ public sealed record AppSettings
 
 public sealed class SettingsStore(string path)
 {
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     public AppSettings Load()
     {

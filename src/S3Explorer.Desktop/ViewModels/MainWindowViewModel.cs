@@ -40,6 +40,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     public void ReloadProfiles(string? select = null)
     {
         var current = select ?? SelectedProfile?.Name ?? _services.Settings.Load().LastProfile;
+        var all = _services.Profiles.Load();
+        if (current == null && all.Count == 1) current = all[0].Name; // nothing to choose between
         Profiles.Clear();
         foreach (var p in _services.Profiles.Load().OrderBy(p => p.Name)) Profiles.Add(p);
         if (Profiles.Count == 0) Status = "Add a connection to get started.";

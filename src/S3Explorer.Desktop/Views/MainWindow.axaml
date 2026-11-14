@@ -7,7 +7,7 @@
         x:Class="S3Explorer.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="S3 Explorer" Width="1320" Height="820" MinWidth="900" MinHeight="560"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen" Icon="avares://s3-explorer/Assets/icon.png">
 
   <Window.KeyBindings>
     <KeyBinding Gesture="F5" Command="{Binding Browser.RefreshCommand, FallbackValue={x:Null}}" />

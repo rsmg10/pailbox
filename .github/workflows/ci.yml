@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # minio/minio is no longer published on Docker Hub; point the tests at a mirror you trust.
+      S3X_TEST_MINIO_IMAGE: ${{ vars.S3X_TEST_MINIO_IMAGE || 'quay.io/minio/minio:latest' }}
+      S3X_SCREENSHOTS: ${{ github.workspace }}/screenshots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build S3Explorer.sln -c Release
+      - run: dotnet test S3Explorer.sln -c Release --no-build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: screenshots/

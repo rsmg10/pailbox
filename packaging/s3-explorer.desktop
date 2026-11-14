@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=S3 Explorer
+Comment=Browse and manage S3 and S3-compatible storage
+Exec=s3-explorer %U
+Icon=s3-explorer
+Terminal=false
+Categories=Network;FileTransfer;Utility;Development;
+Keywords=s3;minio;bucket;storage;cloud;
+StartupWMClass=s3-explorer

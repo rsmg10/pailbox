@@ -29,6 +29,17 @@ public sealed class MainWindowViewModelTests(MinioFixture minio) : IDisposable
     }
 
     [Fact]
+    public async Task A_single_saved_connection_is_opened_on_startup()
+    {
+        _app.AddProfile(minio.Profile, minio.SecretKey);
+
+        using var main = new MainWindowViewModel(_app.Services);
+
+        main.SelectedProfile.ShouldNotBeNull().Name.ShouldBe("minio");
+        await Wait.Until(() => main.IsConnected);
+    }
+
+    [Fact]
     public async Task Bad_credentials_show_a_readable_error_and_stay_disconnected()
     {
         _app.AddProfile(minio.Profile with { Name = "wrong", AccessKeyId = "nope" }, "bad-secret");
