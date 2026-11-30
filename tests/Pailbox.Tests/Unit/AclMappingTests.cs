@@ -50,3 +50,24 @@ public class AclMappingTests
         Pailbox.Core.Buckets.BucketPolicyExtensions.ValidatePolicyJson(policy);
     }
 }
+
+public class CannedAclParsingTests
+{
+    [Theory]
+    [InlineData("private", "private")]
+    [InlineData("public-read", "public-read")]
+    [InlineData("PUBLIC-READ", "public-read")]
+    [InlineData("bucket-owner-full-control", "bucket-owner-full-control")]
+    public void Known_canned_acl_names_parse(string input, string expected)
+    {
+        AclService.TryParseCanned(input, out var acl).ShouldBeTrue();
+        acl!.Value.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("public")]
+    [InlineData("")]
+    [InlineData("log-delivery-write")]
+    public void Unknown_names_are_rejected(string input) =>
+        AclService.TryParseCanned(input, out _).ShouldBeFalse();
+}

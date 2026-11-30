@@ -14,6 +14,13 @@ public sealed class AclService(IAmazonS3 client)
         S3CannedACL.BucketOwnerRead, S3CannedACL.BucketOwnerFullControl,
     ];
 
+    /// <summary>Parses a canned ACL name such as <c>public-read</c> (case-insensitive) into one of <see cref="CannedAcls"/>.</summary>
+    public static bool TryParseCanned(string name, out S3CannedACL? acl)
+    {
+        acl = CannedAcls.FirstOrDefault(a => string.Equals(a.Value, name, StringComparison.OrdinalIgnoreCase));
+        return acl != null;
+    }
+
     public async Task<AclInfo> GetObjectAclAsync(string bucket, string key, string? versionId = null, CancellationToken ct = default)
     {
         var response = await FeatureNotSupportedException.Guard(Capability.ObjectAcl, () =>
