@@ -40,15 +40,34 @@ public sealed class AclService(IAmazonS3 client)
             }, ct));
 
     /// <summary>Applies a canned ACL to every object under a folder. Returns how many objects changed.</summary>
-    public async Task<int> SetCannedAclRecursiveAsync(string bucket, string prefix, S3CannedACL acl, IProgress<int>? progress = null,
+    public Task<int> SetCannedAclRecursiveAsync(string bucket, string prefix, S3CannedACL acl, IProgress<int>? progress = null,
+        CancellationToken ct = default) => SetCannedAclAsync(bucket, [prefix], acl, progress, ct);
+
+    /// <summary>
+    /// Applies a canned ACL to a selection: keys ending in <c>/</c> (and the empty key, the whole bucket) are folders and
+    /// cover every object under them; anything else is a single object. Returns how many objects changed.
+    /// </summary>
+    public async Task<int> SetCannedAclAsync(string bucket, IEnumerable<string> keys, S3CannedACL acl, IProgress<int>? progress = null,
         CancellationToken ct = default)
     {
         var count = 0;
-        await foreach (var entry in new ObjectBrowser(client).ListRecursiveAsync(bucket, prefix, ct))
+        foreach (var key in keys)
         {
-            await SetObjectCannedAclAsync(bucket, entry.Key, acl, ct);
-            count++;
-            progress?.Report(count);
+            if (key == "" || key.EndsWith('/'))
+            {
+                await foreach (var entry in new ObjectBrowser(client).ListRecursiveAsync(bucket, key, ct))
+                {
+                    await SetObjectCannedAclAsync(bucket, entry.Key, acl, ct);
+                    progress?.Report(count + 1);
+                    count++;
+                }
+            }
+            else
+            {
+                await SetObjectCannedAclAsync(bucket, key, acl, ct);
+                progress?.Report(count + 1);
+                count++;
+            }
         }
         return count;
     }

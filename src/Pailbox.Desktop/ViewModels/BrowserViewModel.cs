@@ -53,7 +53,17 @@ public sealed partial class BrowserViewModel : ViewModelBase, IDisposable
     public ObservableCollection<EntryViewModel> VisibleEntries { get; } = [];
 
     /// <summary>Set by the view from the grid's selection.</summary>
-    public IList<EntryViewModel> SelectedEntries { get; set; } = [];
+    public IList<EntryViewModel> SelectedEntries
+    {
+        get => _selectedEntries;
+        set
+        {
+            _selectedEntries = value;
+            if (Inspector != null || BulkAcl != null) _ = ShowInspectorAsync(null);
+        }
+    }
+
+    private IList<EntryViewModel> _selectedEntries = [];
 
     [ObservableProperty] private string _prefix = "";
     [ObservableProperty] private string _filterText = "";
@@ -63,6 +73,7 @@ public sealed partial class BrowserViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private EntryViewModel? _selectedEntry;
     [ObservableProperty] private InspectorViewModel? _inspector;
+    [ObservableProperty] private BulkAclViewModel? _bulkAcl;
 
     public CapabilityReport? Capabilities => _session.CapabilitiesFor(Bucket);
     public bool CanShowDeleted => CapabilityReport.Allows(Capabilities, Capability.Versioning);
@@ -136,7 +147,7 @@ public sealed partial class BrowserViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedEntryChanged(EntryViewModel? value)
     {
-        if (value is { IsFolder: false, IsDeleted: false } && Inspector != null) _ = ShowInspectorAsync(value);
+        if (value != null && (Inspector != null || BulkAcl != null)) _ = ShowInspectorAsync(null);
     }
 
     /// <summary>Searches names under the current folder at any depth (the quick filter only looks at this level).</summary>
@@ -174,17 +185,33 @@ public sealed partial class BrowserViewModel : ViewModelBase, IDisposable
 
     // ---------- inspector ----------
 
+    /// <summary>
+    /// One file → the inspector; a folder or several items → the permissions panel for all of them.
+    /// Re-run on selection changes while a panel is open, so the panel follows the selection.
+    /// </summary>
     [RelayCommand]
     private async Task ShowInspectorAsync(EntryViewModel? entry)
     {
-        entry ??= SelectedEntry;
-        if (entry is null or { IsFolder: true } or { IsDeleted: true }) return;
-        var inspector = new InspectorViewModel(_session, _services, Bucket, entry.Key);
-        Inspector = inspector;
-        await inspector.LoadAsync();
+        var selection = (entry != null ? [entry] : Selection()).Where(e => !e.IsDeleted).ToList();
+        if (selection.Count == 0) return;
+
+        if (selection is [{ IsFolder: false } file])
+        {
+            BulkAcl = null;
+            if (Inspector?.Key == file.Key) return;
+            var inspector = new InspectorViewModel(_session, _services, Bucket, file.Key);
+            Inspector = inspector;
+            await inspector.LoadAsync();
+            return;
+        }
+
+        var keys = selection.Select(e => e.Key).ToList();
+        Inspector = null;
+        if (BulkAcl != null && BulkAcl.Keys.SequenceEqual(keys)) return;
+        BulkAcl = new BulkAclViewModel(_session, _services, Bucket, keys);
     }
 
-    [RelayCommand] private void CloseInspector() => Inspector = null;
+    [RelayCommand] private void CloseInspector() { Inspector = null; BulkAcl = null; }
 
     // ---------- create / rename / delete ----------
 

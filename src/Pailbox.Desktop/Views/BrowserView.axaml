@@ -96,7 +96,7 @@
           <DataGrid.ContextMenu>
             <ContextMenu>
               <MenuItem Header="Open" Command="{Binding OpenCommand}" CommandParameter="{x:Null}" />
-              <MenuItem Header="Properties…" Command="{Binding ShowInspectorCommand}" CommandParameter="{x:Null}" />
+              <MenuItem Header="Properties / permissions…" Command="{Binding ShowInspectorCommand}" CommandParameter="{x:Null}" />
               <MenuItem Header="Edit in default app" Command="{Binding EditExternallyCommand}" />
               <Separator />
               <MenuItem Header="Download…" Command="{Binding DownloadCommand}" />
@@ -144,6 +144,14 @@
         <ContentControl.ContentTemplate>
           <DataTemplate x:DataType="vm:InspectorViewModel">
             <v:InspectorView />
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+      <ContentControl Grid.Column="2" Width="400" Content="{Binding BulkAcl}" IsVisible="{Binding BulkAcl, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:BulkAclViewModel">
+            <v:BulkAclView />
           </DataTemplate>
         </ContentControl.ContentTemplate>
       </ContentControl>

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pailbox.Desktop.ViewModels"
+             xmlns:v="using:Pailbox.Desktop.Views"
+             x:Class="Pailbox.Desktop.Views.BulkAclView"
+             x:DataType="vm:BulkAclViewModel">
+  <DockPanel Background="{DynamicResource SidebarBrush}">
+    <DockPanel DockPanel.Dock="Top" Margin="12,10,6,0">
+      <Button DockPanel.Dock="Right" Classes="icon" Content="✕" ToolTip.Tip="Close"
+              Command="{Binding $parent[v:BrowserView].((vm:BrowserViewModel)DataContext).CloseInspectorCommand, FallbackValue={x:Null}}" />
+      <TextBlock Text="{Binding Title}" Classes="h1" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+    <ScrollViewer>
+      <StackPanel Margin="12,8" Spacing="8">
+        <TextBlock Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
+        <TextBlock Text="Permissions" Classes="h2" />
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Explanation}" />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Apply" Command="{Binding ApplyCommand}" Margin="6,0,0,0" />
+          <ComboBox ItemsSource="{x:Static vm:BulkAclViewModel.CannedAcls}" SelectedItem="{Binding SelectedCannedAcl}" HorizontalAlignment="Stretch"
+                    PlaceholderText="private, public-read, …" />
+        </DockPanel>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+        <TextBlock Text="{Binding ProgressText}" Classes="muted" IsVisible="{Binding ProgressText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" TextWrapping="Wrap" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="success" Text="{Binding SavedMessage}" TextWrapping="Wrap" IsVisible="{Binding SavedMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -120,6 +120,73 @@ public sealed class UiTests(MinioFixture minio) : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Selecting_a_file_in_the_grid_then_clicking_Info_opens_the_inspector()
+    {
+        var (window, vm, _) = await OpenMainAsync();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(g => g.Name == "Grid");
+
+        grid.SelectedItem = vm.Browser!.VisibleEntries.Single(e => e.Name == "README.md");
+        await Settle();
+        var info = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "ℹ Info");
+        info.Command!.CanExecute(info.CommandParameter).ShouldBeTrue();
+        info.Command.Execute(info.CommandParameter);
+        await Settle(() => vm.Browser.Inspector?.Properties != null);
+
+        window.GetVisualDescendants().OfType<InspectorView>().ShouldHaveSingleItem();
+    }
+
+    [AvaloniaFact]
+    public async Task Clicking_Info_on_a_folder_opens_folder_permissions()
+    {
+        var (window, vm, bucket) = await OpenMainAsync();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(g => g.Name == "Grid");
+
+        grid.SelectedItem = vm.Browser!.VisibleEntries.Single(e => e.Name == "courses");
+        await Settle();
+        var info = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "ℹ Info");
+        info.Command!.Execute(info.CommandParameter);
+        await Settle(() => vm.Browser.BulkAcl != null);
+
+        vm.Browser.Inspector.ShouldBeNull();
+        vm.Browser.BulkAcl!.Title.ShouldBe("courses/");
+        vm.Browser.BulkAcl.Summary.ShouldBe($"1 folder in {bucket}");
+        window.GetVisualDescendants().OfType<BulkAclView>().ShouldHaveSingleItem();
+        Screenshot(window, "04b-folder-permissions");
+
+        // MinIO has no object ACLs: applying reports that instead of failing silently.
+        vm.Browser.BulkAcl.SelectedCannedAcl = Amazon.S3.S3CannedACL.PublicRead;
+        _app.Dialogs.ConfirmAnswers.Enqueue(true);
+        await vm.Browser.BulkAcl.ApplyCommand.ExecuteAsync(null);
+        vm.Browser.BulkAcl.ErrorMessage.ShouldNotBeNullOrEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task Selecting_several_items_then_clicking_Info_opens_one_panel_for_all_of_them()
+    {
+        var (window, vm, bucket) = await OpenMainAsync();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(g => g.Name == "Grid");
+
+        foreach (var name in new[] { "images", "README.md", "report-2026.pdf" })
+            grid.SelectedItems.Add(vm.Browser!.VisibleEntries.Single(e => e.Name == name));
+        await Settle();
+        var info = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "ℹ Info");
+        info.Command!.Execute(info.CommandParameter);
+        await Settle(() => vm.Browser!.BulkAcl != null);
+
+        vm.Browser!.Inspector.ShouldBeNull();
+        vm.Browser.BulkAcl!.Title.ShouldBe("3 items selected");
+        vm.Browser.BulkAcl.Summary.ShouldBe($"2 files and 1 folder in {bucket}");
+        vm.Browser.BulkAcl.Keys.ShouldBe(["images/", "README.md", "report-2026.pdf"], ignoreOrder: true);
+        Screenshot(window, "04c-multi-permissions");
+
+        // Narrowing the selection back to one file swaps in the normal inspector.
+        grid.SelectedItems.Clear();
+        grid.SelectedItem = vm.Browser.VisibleEntries.Single(e => e.Name == "README.md");
+        await Settle(() => vm.Browser.Inspector?.Properties != null);
+        vm.Browser.BulkAcl.ShouldBeNull();
+    }
+
+    [AvaloniaFact]
     public async Task Typing_in_the_filter_box_narrows_the_list()
     {
         var (window, vm, _) = await OpenMainAsync();

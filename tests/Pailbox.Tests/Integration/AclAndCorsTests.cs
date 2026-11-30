@@ -55,6 +55,31 @@ public class AclAndCorsTests(LocalStackFixture localstack)
     }
 
     [Fact]
+    public async Task Acl_can_be_applied_to_a_mixed_selection_of_files_and_folders()
+    {
+        var bucket = await localstack.CreateBucketAsync();
+        foreach (var key in new[] { "one.txt", "two.txt", "skip.txt", "pics/a.png", "pics/deep/b.png", "other/c.png" })
+            await localstack.Client.PutObjectAsync(new Amazon.S3.Model.PutObjectRequest { BucketName = bucket, Key = key, ContentBody = "x" });
+        var acls = new AclService(localstack.Client);
+        var reported = new List<int>();
+
+        var changed = await acls.SetCannedAclAsync(bucket, ["one.txt", "two.txt", "pics/"], S3CannedACL.PublicRead,
+            new SyncProgress(reported.Add));
+
+        changed.ShouldBe(4);
+        reported.ShouldBe([1, 2, 3, 4]);
+        foreach (var key in new[] { "one.txt", "two.txt", "pics/a.png", "pics/deep/b.png" })
+            (await acls.GetObjectAclAsync(bucket, key)).IsPublicRead.ShouldBeTrue(key);
+        foreach (var key in new[] { "skip.txt", "other/c.png" })
+            (await acls.GetObjectAclAsync(bucket, key)).IsPublicRead.ShouldBeFalse(key);
+    }
+
+    private sealed class SyncProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
+
+    [Fact]
     public async Task Bucket_acl_can_be_changed()
     {
         var bucket = await localstack.CreateBucketAsync();
