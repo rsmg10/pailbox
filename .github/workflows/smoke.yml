@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to test (empty = latest)
+        description: Release tag to test (empty = build this commit the way the release does)
         required: false
   release:
     types: [published]
@@ -41,12 +41,26 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Download the release zip
+      - uses: actions/checkout@v4
+        if: ${{ !(inputs.tag || github.event.release.tag_name) }}
+      - uses: actions/setup-dotnet@v4
+        if: ${{ !(inputs.tag || github.event.release.tag_name) }}
+        with:
+          dotnet-version: 8.0.x
+      - name: Build this commit (same command as the release)
+        if: ${{ !(inputs.tag || github.event.release.tag_name) }}
         shell: bash
         run: |
-          tag="${{ inputs.tag || github.event.release.tag_name }}"
-          gh release download $tag -R "${{ github.repository }}" -p "*-${{ matrix.rid }}.zip" -D dl
-          mkdir app && unzip -q dl/*.zip -d app
+          dotnet publish src/Pailbox.Desktop/Pailbox.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained true \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o app
+
+      - name: Download the release zip
+        if: ${{ inputs.tag || github.event.release.tag_name }}
+        shell: bash
+        run: |
+          gh release download "${{ inputs.tag || github.event.release.tag_name }}" -R "${{ github.repository }}" -p "*-${{ matrix.rid }}.zip" -D dl
+          mkdir app
+          if command -v unzip >/dev/null; then unzip -q dl/*.zip -d app; else 7z x -oapp dl/*.zip >/dev/null; fi
           ls -la app
 
       - name: Check the macOS binary
