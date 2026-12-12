@@ -1,0 +1,92 @@
+name: smoke
+
+# Installs the published Windows/macOS downloads on real runners, starts the app, checks it stays up and
+# screenshots it; also runs the unit tests there (Docker-based integration tests only run on Linux).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to test (empty = latest)
+        required: false
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/Pailbox.Tests -c Release --filter "FullyQualifiedName~Pailbox.Tests.Unit"
+
+  release-download:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the release zip
+        shell: bash
+        run: |
+          tag="${{ inputs.tag || github.event.release.tag_name }}"
+          gh release download $tag -R "${{ github.repository }}" -p "*-${{ matrix.rid }}.zip" -D dl
+          mkdir app && unzip -q dl/*.zip -d app
+          ls -la app
+
+      - name: Check the macOS binary
+        if: runner.os == 'macOS'
+        run: |
+          file app/pailbox
+          codesign -dv app/pailbox 2>&1 || true
+          codesign -v app/pailbox && echo "signature valid"
+
+      - name: Start the app and keep it up for 20 s (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ./app/pailbox > app.log 2>&1 &
+          pid=$!
+          sleep 20
+          screencapture -x screenshot.png || true
+          if ! kill -0 $pid 2>/dev/null; then echo "::error::pailbox exited early"; cat app.log; exit 1; fi
+          kill $pid
+          cat app.log
+
+      - name: Start the app and keep it up for 20 s (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath app\pailbox.exe -PassThru -RedirectStandardOutput app.log -RedirectStandardError app.err.log
+          Start-Sleep -Seconds 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("screenshot.png")
+          if ($p.HasExited) { Write-Error "pailbox exited early with code $($p.ExitCode)"; Get-Content app.log, app.err.log; exit 1 }
+          "Main window: '$((Get-Process -Id $p.Id).MainWindowTitle)'"
+          Stop-Process -Id $p.Id
+          Get-Content app.log, app.err.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.rid }}
+          path: |
+            screenshot.png
+            app*.log

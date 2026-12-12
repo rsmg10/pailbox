@@ -57,5 +57,23 @@ public class SecretStoreTests : IDisposable
         File.ReadAllText(Path.Combine(_dir, "args.log")).ShouldNotContain("s3cr3t");
     }
 
+    [Fact]
+    public void Default_store_for_this_os_round_trips_and_deletes()
+    {
+        // Windows: DPAPI, macOS: Keychain, Linux: secret-tool or the file. Runs for real on each OS in CI.
+        var store = SecretStores.CreateDefault(_dir);
+        var profile = $"pailbox-test-{Guid.NewGuid():N}";
+        try
+        {
+            store.Set(profile, "s3cr3t with spaces & symbols");
+            SecretStores.CreateDefault(_dir).Get(profile).ShouldBe("s3cr3t with spaces & symbols");
+        }
+        finally
+        {
+            store.Delete(profile);
+        }
+        store.Get(profile).ShouldBeNull();
+    }
+
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 }
