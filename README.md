@@ -208,3 +208,9 @@ default to `minio/minio:latest` and `localstack/localstack:4.14`; override with 
 Releases: push a tag like `v0.2.0` and GitHub Actions builds the Linux, Windows and macOS downloads.
 
 </details>
+
+---
+
+## License
+
+[MIT](LICENSE): free to use, change and share.
