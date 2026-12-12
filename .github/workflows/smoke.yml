@@ -8,14 +8,17 @@ on:
       tag:
         description: Release tag to test (empty = build this commit the way the release does)
         required: false
-  release:
-    types: [published]
+  # A release made by the release workflow doesn't fire `release` events, so follow that workflow instead.
+  workflow_run:
+    workflows: [release]
+    types: [completed]
 
 permissions:
   contents: read
 
 jobs:
   unit-tests:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     strategy:
       fail-fast: false
       matrix:
@@ -29,6 +32,7 @@ jobs:
       - run: dotnet test tests/Pailbox.Tests -c Release --filter "FullyQualifiedName~Pailbox.Tests.Unit"
 
   release-download:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     strategy:
       fail-fast: false
       matrix:
@@ -42,23 +46,23 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-        if: ${{ !(inputs.tag || github.event.release.tag_name) }}
+        if: ${{ !(inputs.tag || github.event.workflow_run.head_branch) }}
       - uses: actions/setup-dotnet@v4
-        if: ${{ !(inputs.tag || github.event.release.tag_name) }}
+        if: ${{ !(inputs.tag || github.event.workflow_run.head_branch) }}
         with:
           dotnet-version: 8.0.x
       - name: Build this commit (same command as the release)
-        if: ${{ !(inputs.tag || github.event.release.tag_name) }}
+        if: ${{ !(inputs.tag || github.event.workflow_run.head_branch) }}
         shell: bash
         run: |
           dotnet publish src/Pailbox.Desktop/Pailbox.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained true \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o app
 
       - name: Download the release zip
-        if: ${{ inputs.tag || github.event.release.tag_name }}
+        if: ${{ inputs.tag || github.event.workflow_run.head_branch }}
         shell: bash
         run: |
-          gh release download "${{ inputs.tag || github.event.release.tag_name }}" -R "${{ github.repository }}" -p "*-${{ matrix.rid }}.zip" -D dl
+          gh release download "${{ inputs.tag || github.event.workflow_run.head_branch }}" -R "${{ github.repository }}" -p "*-${{ matrix.rid }}.zip" -D dl
           mkdir app
           if command -v unzip >/dev/null; then unzip -q dl/*.zip -d app; else 7z x -oapp dl/*.zip >/dev/null; fi
           ls -la app
