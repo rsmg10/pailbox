@@ -201,7 +201,7 @@ install.sh                   one-line Linux installer (downloads the latest rele
 ```
 
 Integration tests start MinIO and LocalStack (LocalStack covers ACLs and CORS, which MinIO lacks). The tests
-default to `minio/minio:latest` and `localstack/localstack:4.14`; override with `PAILBOX_TEST_MINIO_IMAGE` /
+default to `cgr.dev/chainguard/minio:latest` and `localstack/localstack:4.14`; override with `PAILBOX_TEST_MINIO_IMAGE` /
 `PAILBOX_TEST_LOCALSTACK_IMAGE`. UI test screenshots land in
 `tests/Pailbox.Desktop.Tests/bin/Debug/net8.0/screenshots/` (or `$PAILBOX_SCREENSHOTS`).
 

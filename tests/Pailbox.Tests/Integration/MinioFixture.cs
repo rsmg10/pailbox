@@ -12,10 +12,10 @@ public sealed class MinioCollection : ICollectionFixture<MinioFixture>
 
 public sealed class MinioFixture : IAsyncLifetime
 {
-    // minio/minio is no longer pullable from Docker Hub; this uses a locally cached copy.
-    // Override with PAILBOX_TEST_MINIO_IMAGE (e.g. a mirror) on machines without one.
+    // MinIO no longer publishes server images (Docker Hub and quay.io refuse pulls), so the tests use
+    // Chainguard's public build. Override with PAILBOX_TEST_MINIO_IMAGE.
     private readonly MinioContainer _container = new MinioBuilder()
-        .WithImage(Environment.GetEnvironmentVariable("PAILBOX_TEST_MINIO_IMAGE") ?? "minio/minio:latest")
+        .WithImage(Environment.GetEnvironmentVariable("PAILBOX_TEST_MINIO_IMAGE") ?? "cgr.dev/chainguard/minio:latest")
         .Build();
 
     public IAmazonS3 Client { get; private set; } = null!;

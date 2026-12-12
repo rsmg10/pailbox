@@ -9,8 +9,6 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      # minio/minio is no longer published on Docker Hub; point the tests at a mirror you trust.
-      PAILBOX_TEST_MINIO_IMAGE: ${{ vars.PAILBOX_TEST_MINIO_IMAGE || 'quay.io/minio/minio:latest' }}
       PAILBOX_SCREENSHOTS: ${{ github.workspace }}/screenshots
     steps:
       - uses: actions/checkout@v4
